@@ -11,7 +11,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration
-@Profile({"demo", "demo-mysql"})
+@Profile({"demo", "demo-mysql", "xampp"})
 public class DatosDemo {
     @Bean ApplicationRunner cargarDemo(UsuarioRepository usuarios, ProductoRepository productos, ProductoService servicio, ConfiguracionRepository configuracion, PasswordEncoder passwords) {
         return args -> {

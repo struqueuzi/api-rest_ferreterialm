@@ -1,5 +1,7 @@
 package com.ferreterialosmaestros.api_rest.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.ferreterialosmaestros.api_rest.model.Usuario;
 import com.ferreterialosmaestros.api_rest.repository.UsuarioRepository;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
+@Tag(name = "Usuarios")
 @RequestMapping("/api/v1/usuarios")
 @SecurityRequirement(name="jwt")
 public class UsuarioController {
@@ -31,12 +34,15 @@ public class UsuarioController {
         this.encoder = encoder;
     }
 
+    @Operation(summary = "Lista los usuarios", description = "Solo ADMIN.")
     @GetMapping @Transactional(readOnly=true)
     public List<UsuarioVista> listar() { return usuarios.findAll().stream().map(this::vista).toList(); }
 
+    @Operation(summary = "Crea un usuario", description = "Solo ADMIN. Cualquier rol. La clave se guarda con BCrypt. 409 si hay datos repetidos.")
     @PostMapping @ResponseStatus(HttpStatus.CREATED) @Transactional
     public UsuarioVista crear(@Valid @RequestBody Datos d) { return guardar(new Usuario(), d); }
 
+    @Operation(summary = "Actualiza un usuario", description = "Solo ADMIN. Si la clave viene vacía se mantiene la actual. Un cambio de saldo queda como ajuste en la cartola.")
     @PutMapping("/{id}") @Transactional
     public UsuarioVista actualizar(@PathVariable Long id, @Valid @RequestBody Datos d, JwtAuthenticationToken jwt) {
         var u = buscar(id);
@@ -46,6 +52,7 @@ public class UsuarioController {
         return guardar(u, d);
     }
 
+    @Operation(summary = "Activa o desactiva un usuario", description = "Solo ADMIN. Un usuario desactivado ya no puede iniciar sesión ni usar su token.")
     @PatchMapping("/{id}") @Transactional
     public UsuarioVista estado(@PathVariable Long id, @Valid @RequestBody Estado d, JwtAuthenticationToken jwt) {
         var u = buscar(id);

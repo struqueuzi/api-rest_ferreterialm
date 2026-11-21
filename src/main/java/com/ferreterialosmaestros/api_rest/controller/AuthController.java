@@ -1,5 +1,7 @@
 package com.ferreterialosmaestros.api_rest.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.ferreterialosmaestros.api_rest.model.Usuario;
 import com.ferreterialosmaestros.api_rest.repository.UsuarioRepository;
 import jakarta.validation.Valid;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
+@Tag(name = "Autenticación")
 @RequestMapping("/api/v1/auth")
 public class AuthController {
     private final UsuarioRepository usuarios;
@@ -31,6 +34,7 @@ public class AuthController {
     public record Perfil(Long id, String correo, String nombre, String rol, boolean cuentaCorriente,
         long cupoCuentaCorriente, long saldoPendiente, List<Usuario.Movimiento> movimientosCC) {}
 
+    @Operation(summary = "Datos del usuario con sesión", description = "Requiere JWT. El frontend lo usa para cargar rol, saldo y movimientos de cuenta corriente.")
     @GetMapping("/perfil")
     @org.springframework.transaction.annotation.Transactional(readOnly=true)
     @io.swagger.v3.oas.annotations.security.SecurityRequirement(name="jwt")
@@ -52,6 +56,7 @@ public class AuthController {
         this.secure = secure;
     }
 
+    @Operation(summary = "Registra un cliente nuevo", description = "Público. Crea siempre una cuenta con rol CLIENTE y clave cifrada con BCrypt. 409 si el correo, RUT o teléfono ya existe.")
     @PostMapping("/registro") @ResponseStatus(HttpStatus.CREATED)
     public void registrar(@Valid @RequestBody Registro datos) {
         var u = new Usuario();
@@ -68,6 +73,7 @@ public class AuthController {
     }
 
     @org.springframework.transaction.annotation.Transactional(readOnly=true)
+    @Operation(summary = "Inicia sesión", description = "Público. Devuelve el JWT (5 minutos) y deja el token de renovación en una cookie HttpOnly. 401 si las credenciales no son válidas.")
     @PostMapping("/login")
     public ResponseEntity<Sesion> login(@Valid @RequestBody Credenciales datos,
             @CookieValue(name="ferreteria_refresh", required=false) String anterior) {
@@ -79,6 +85,7 @@ public class AuthController {
     }
 
     @org.springframework.transaction.annotation.Transactional(readOnly=true)
+    @Operation(summary = "Renueva el JWT", description = "Público. Usa la cookie de renovación, la invalida y entrega una nueva (rotación). 401 si venció o ya se usó.")
     @PostMapping("/refresh")
     public ResponseEntity<Sesion> refresh(@CookieValue(name="ferreteria_refresh", required=false) String token) {
         var sesion = token == null ? null : sesiones.remove(token);
@@ -86,6 +93,7 @@ public class AuthController {
         return emitir(usuarios.findByCorreo(sesion.correo()).filter(u -> u.activo).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED)), sesion.vence());
     }
 
+    @Operation(summary = "Cierra la sesión", description = "Invalida la cookie de renovación. Responde 204.")
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@CookieValue(name="ferreteria_refresh", required=false) String token) {
         if (token != null) sesiones.remove(token);

@@ -1,5 +1,7 @@
 package com.ferreterialosmaestros.api_rest.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.ferreterialosmaestros.api_rest.model.*;
 import com.ferreterialosmaestros.api_rest.repository.*;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
+@Tag(name = "Abonos")
 @RequestMapping("/api/v1/abonos")
 @SecurityRequirement(name="jwt")
 public class AbonoController {
@@ -29,6 +32,7 @@ public class AbonoController {
         this.usuarios = usuarios;
     }
 
+    @Operation(summary = "Lista los abonos", description = "ADMIN ve todos; el CLIENTE solo los suyos.")
     @GetMapping @Transactional(readOnly=true)
     public List<Vista> listar(JwtAuthenticationToken jwt) {
         var u = usuarios.findByCorreo(jwt.getName()).orElseThrow();
@@ -36,6 +40,7 @@ public class AbonoController {
             .stream().map(this::vista).toList();
     }
 
+    @Operation(summary = "El cliente informa un abono", description = "Solo CLIENTE con cuenta corriente. medio: efectivo, debito, credito o transferencia. Queda Pendiente y no puede superar lo que debe.")
     @PostMapping @ResponseStatus(HttpStatus.CREATED) @Transactional
     public Vista solicitar(@Valid @RequestBody Datos d, JwtAuthenticationToken jwt) {
         var u = usuarios.bloquearPorCorreo(jwt.getName()).orElseThrow();
@@ -51,6 +56,7 @@ public class AbonoController {
         return vista(abonos.save(a));
     }
 
+    @Operation(summary = "Aprueba o rechaza un abono", description = "Solo ADMIN. Al aprobar baja el saldo y queda en la cartola con su medio de pago.")
     @PatchMapping("/{id}") @Transactional
     public Vista resolver(@PathVariable Long id, @Valid @RequestBody Resolucion resolucion) {
         var abono = abonos.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

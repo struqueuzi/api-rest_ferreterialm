@@ -2,7 +2,22 @@
 
 Desarrollo Fullstack II · Evaluación Parcial 3. Backend Spring Boot, Java 17 o superior, Spring Data JPA, Spring Security y OpenAPI. El código se verificó con JDK 21.
 
-## Demostración con MySQL 8.4
+## Inicio rápido en Windows con XAMPP
+
+1. Abre el XAMPP Control Panel y presiona **Start** en MySQL (usuario `root` sin clave).
+2. Abre una terminal en esta carpeta y ejecuta:
+
+```powershell
+.\mvnw spring-boot:run "-Dspring-boot.run.profiles=xampp"
+```
+
+La primera vez demora porque Maven descarga las dependencias. La base `ferreteria` se crea sola y el perfil `xampp` carga el catálogo y las cuentas de prueba. Si tu MySQL tiene clave: `$env:DB_PASSWORD="tu-clave"` antes del comando.
+
+3. Abre <http://localhost:8080/swagger-ui/index.html>. En phpMyAdmin (<http://localhost/phpmyadmin>) aparece la base `ferreteria` con sus tablas.
+
+Pruebas: `.\mvnw test` (usan H2 en memoria, no necesitan MySQL encendido).
+
+## Demostración con MySQL 8.4 (Docker)
 
 1. Instala un JDK, Docker y Compose. Desde esta carpeta define una contraseña local para la base.
 2. Inicia la base y espera a que responda. El volumen conserva los datos al reiniciar.
@@ -43,7 +58,7 @@ El archivo de datos se crea en `data/`. Ambos perfiles de demostración cargan e
 - Catálogo: <http://127.0.0.1:8080/api/v1/productos>
 - Para rutas protegidas, ejecuta el login en Swagger, copia el campo `token` y pégalo en **Authorize**.
 - Con el backend activo, ejecuta `python3 scripts/verificar_api.py` para probar CRUD, autorización, stock, órdenes y renovación. La prueba crea una orden de ejemplo y elimina el producto temporal.
-- Ejecuta `./mvnw test` para la prueba de arranque.
+- Ejecuta `./mvnw test` para las pruebas automáticas: pruebas unitarias con JUnit y Mockito de la lógica de compra (`OrdenServiceTest`: descuentos, stock, cupo de cuenta corriente, transferencia, permisos del cliente) y de productos (`ProductoServiceTest`), más una prueba de integración con H2 que guarda una orden real en `boleta` y `detalle_boleta` (`OrdenPersistenciaTest`).
 
 El perfil normal configura MySQL con `DB_URL`, `DB_USER` y `DB_PASSWORD`. Para HTTPS configura `JWT_SECRET` con un valor aleatorio de al menos 32 bytes y conserva la cookie segura. Los perfiles de demostración usan cookies HTTP locales. El token de acceso vence en cinco minutos y la renovación se guarda en memoria del servidor. Reiniciar la API requiere iniciar sesión otra vez.
 
