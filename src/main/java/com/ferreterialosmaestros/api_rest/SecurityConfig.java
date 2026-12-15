@@ -51,13 +51,15 @@ public class SecurityConfig {
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/error").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/registro", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/productos", "/api/v1/productos/*", "/api/v1/transferencia").permitAll()
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/productos/*/stock").hasAnyRole("ADMIN", "VENDEDOR")
                 .requestMatchers("/api/v1/productos", "/api/v1/productos/*", "/api/v1/transferencia", "/api/v1/usuarios", "/api/v1/usuarios/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/v1/auth/perfil").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/v1/abonos").hasAnyRole("ADMIN", "CLIENTE")
                 .requestMatchers(HttpMethod.POST, "/api/v1/ordenes", "/api/v1/abonos").hasRole("CLIENTE")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/abonos/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/v1/ordenes", "/api/v1/ordenes/*").hasAnyRole("ADMIN","VENDEDOR","CLIENTE")
-                .requestMatchers(HttpMethod.PATCH, "/api/v1/ordenes/*", "/api/v1/ordenes/*/pago").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/ordenes/*/pago").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/ordenes/*").hasAnyRole("ADMIN", "VENDEDOR")
                 .anyRequest().denyAll())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter))).build();
     }

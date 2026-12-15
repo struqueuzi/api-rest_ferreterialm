@@ -86,4 +86,30 @@ class ProductoServiceTest {
         var e = assertThrows(ResponseStatusException.class, () -> servicio.buscarPorId(7L));
         assertEquals(404, e.getStatusCode().value());
     }
+
+    @Test
+    void actualizarStockCambiaSoloElStock() {
+        var existente = producto("Martillo", 8990);
+        existente.setId(3L);
+        existente.setDescuento(15);
+        when(repository.bloquearPorId(3L)).thenReturn(Optional.of(existente));
+
+        var resultado = servicio.actualizarStock(3L, 25);
+
+        assertEquals(25, resultado.getStock());
+        assertEquals("Martillo", resultado.getNombre()); // lo demás queda igual
+        assertEquals(8990, resultado.getPrecio());
+        assertEquals(15, resultado.getDescuento());
+    }
+
+    @Test
+    void stockNegativoONoEncontradoDaError() {
+        var e1 = assertThrows(ResponseStatusException.class, () -> servicio.actualizarStock(3L, -1));
+        assertEquals(400, e1.getStatusCode().value());
+
+        when(repository.bloquearPorId(99L)).thenReturn(Optional.empty());
+        var e2 = assertThrows(ResponseStatusException.class, () -> servicio.actualizarStock(99L, 5));
+        assertEquals(404, e2.getStatusCode().value());
+        verify(repository, never()).save(any());
+    }
 }

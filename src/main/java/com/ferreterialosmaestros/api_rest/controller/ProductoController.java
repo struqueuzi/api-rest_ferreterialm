@@ -51,6 +51,17 @@ public class ProductoController {
         return service.actualizar(id, producto);
     }
 
+    // El vendedor solo puede tocar el stock, por eso tiene su propio endpoint con un JSON de un solo campo
+    public record Stock(@jakarta.validation.constraints.NotNull @jakarta.validation.constraints.Min(0)
+                        @jakarta.validation.constraints.Max(1000000) Integer stock) {}
+
+    @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "jwt")
+    @Operation(summary = "Actualiza solo el stock", description = "ADMIN y VENDEDOR. Recibe {\"stock\": n} con n entre 0 y 1.000.000 y no cambia ningún otro dato del producto. 404 si no existe.")
+    @PatchMapping("/{id}/stock")
+    public Producto actualizarStock(@PathVariable Long id, @Valid @RequestBody Stock datos) {
+        return service.actualizarStock(id, datos.stock());
+    }
+
     @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "jwt")
     @Operation(summary = "Elimina un producto", description = "Solo ADMIN. Responde 204. Las órdenes antiguas guardan el nombre y precio del producto.")
     @DeleteMapping("/{id}")

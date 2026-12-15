@@ -66,6 +66,18 @@ public class ProductoService {
         return repository.save(producto);
     }
 
+    // Cambiar solo el stock (lo usa el vendedor). Bloquea la fila igual que una compra,
+    // así no se pisa con una venta que esté descontando stock al mismo tiempo.
+    @org.springframework.transaction.annotation.Transactional
+    public Producto actualizarStock(Long id, int stock) {
+        if (stock < 0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El stock no puede ser negativo");
+        Producto producto = repository.bloquearPorId(id).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado"));
+        producto.setStock(stock);
+        return repository.save(producto);
+    }
+
     // Eliminar un producto
     @org.springframework.transaction.annotation.Transactional
     public void eliminar(Long id) {

@@ -47,6 +47,9 @@ def main():
     p = verificar(admin, "POST", productos, 201, PRODUCTO, a)
     ruta = f"{productos}/{p['id']}"
     verificar(vendedor, "PUT", ruta, 403, PRODUCTO, v)
+    verificar(vendedor, "PATCH", f"{ruta}/stock", 400, {"stock": -1}, v)
+    assert verificar(vendedor, "PATCH", f"{ruta}/stock", 200, {"stock": 12}, v)["stock"] == 12
+    verificar(comprador, "PATCH", f"{ruta}/stock", 403, {"stock": 5}, c)
     assert verificar(admin, "PUT", ruta, 200, {**PRODUCTO, "stock": 8, "descuento": 10}, a)["stock"] == 8
     orden = {"items": [{"productoId": p["id"], "cantidad": 2}], "tipoEntrega": "retiro", "formaPago": "normal"}
     verificar(comprador, "POST", ordenes, 409, {**orden, "items": [{"productoId": p["id"], "cantidad": 9}]}, c)
@@ -57,7 +60,8 @@ def main():
     assert any(fila["id"] == o["id"] for fila in verificar(vendedor, "GET", ordenes, 200, token=v))
     detalle = f"{ordenes}/{o['id']}"
     assert verificar(vendedor, "GET", detalle, 200, token=v)["total"] == o["total"]
-    verificar(vendedor, "PATCH", detalle, 403, {"estado": "Enviado"}, v)
+    assert verificar(vendedor, "PATCH", detalle, 200, {"estado": "En preparación"}, v)["estado"] == "En preparación"
+    verificar(comprador, "PATCH", detalle, 403, {"estado": "Entregado"}, c)
     verificar(admin, "PATCH", detalle, 200, {"estado": "Enviado"}, a)
     assert verificar(comprador, "GET", detalle, 200, token=c)["estado"] == "Enviado"
     perfil = "/api/v1/auth/perfil"
@@ -74,6 +78,7 @@ def main():
     assert verificar(admin, "PUT", "/api/v1/transferencia", 200, cuenta, a) == cuenta
     transferencia = verificar(comprador, "POST", ordenes, 201, {**orden, "formaPago": "transferencia"}, c)
     assert transferencia["datosTransferencia"] == cuenta
+    verificar(vendedor, "PATCH", f"{ordenes}/{transferencia['id']}/pago", 403, {"aprobar": True}, v)
     assert verificar(admin, "PATCH", f"{ordenes}/{transferencia['id']}/pago", 200, {"aprobar": False}, a)["estadoPago"] == "Rechazado"
     assert verificar(anon, "GET", ruta, 200)["stock"] == 6
     verificar(admin, "PATCH", f"{ordenes}/{transferencia['id']}/pago", 409, {"aprobar": False}, a)

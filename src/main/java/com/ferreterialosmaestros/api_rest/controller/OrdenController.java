@@ -36,7 +36,7 @@ public class OrdenController {
     public OrdenService.Resumen detalle(@PathVariable Long id, JwtAuthenticationToken jwt) {
         return servicio.detalle(id, jwt.getName(), cliente(jwt));
     }
-    @Operation(summary = "Cambia el estado de seguimiento", description = "Solo ADMIN. Estados: Pendiente, En preparación, Enviado o Entregado.")
+    @Operation(summary = "Cambia el estado de seguimiento", description = "ADMIN y VENDEDOR. Estados: Pendiente, En preparación, Enviado o Entregado.")
     @PatchMapping("/{id}")
     public OrdenService.Resumen actualizar(@PathVariable Long id, @Valid @RequestBody Estado datos) {
         return servicio.actualizar(id, datos.estado());
